@@ -589,8 +589,12 @@ function aEmpView() {
     ['Geboortedatum', m.geboortedatum], ['Telefoon', m.telefoon], ['E-mail', m.email], ['Adres', m.adres]].filter(r => r[1]);
   if (info.length) h += '<div class="card" style="margin-bottom:12px">' + info.map(r => '<div style="display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:3px 0"><span class="muted">' +
     r[0] + '</span><span style="text-align:right">' + esc(r[1]) + '</span></div>').join('') + '</div>';
+  if (!m.actief) h += '<div class="card" style="border-color:var(--yellow);margin-bottom:12px"><div style="font-weight:800">Gearchiveerd</div>' +
+    '<div class="muted" style="margin:4px 0 12px">Deze werknemer kan niet meer inloggen. De uren blijven bewaard.</div>' +
+    '<button class="btn primary block" onclick="aActief(\'' + esc(m.id) + '\',true)">Opnieuw activeren</button></div>';
   h += '<div class="btns" style="margin-bottom:6px"><button class="btn small" onclick="aPinWijzig(\'' + esc(m.id) + '\')">Pincode wijzigen</button>' +
-    '<button class="btn small" onclick="aNieuwePrik(\'' + esc(m.id) + '\')">+ Vergeten prik toevoegen</button></div>';
+    '<button class="btn small" onclick="aNieuwePrik(\'' + esc(m.id) + '\')">+ Vergeten prik toevoegen</button>' +
+    (m.actief ? '<button class="btn small no" onclick="aArchiveer(\'' + esc(m.id) + '\')">Archiveren</button>' : '') + '</div>';
   let strip = '', d = addDays(today(), -5);
   for (let i = 0; i < 11; i++) {
     const dd = new Date(d + 'T12:00:00');
@@ -621,6 +625,15 @@ function aEmpView() {
 }
 window.B = B; window.aRender = aRender; window.aEmp = aEmp;
 
+function aArchiveer(id) {
+  openSheet('<h3>Werknemer archiveren</h3><p class="muted" style="line-height:1.5;margin-bottom:14px">' + esc(medNaam(id)) +
+    ' kan daarna niet meer inloggen en staat niet meer op het prikscherm. De gewerkte uren blijven bewaard (wettelijk 5 jaar). Je kan altijd opnieuw activeren.</p>' +
+    '<div class="btns"><button class="btn" onclick="closeSheet()">Annuleren</button><button class="btn no" onclick="closeSheet();aActief(\'' + id + '\',false)">Archiveren</button></div>');
+}
+async function aActief(id, actief) {
+  try { await rpc('beheer_medewerker_actief', { p_medewerker: id, p_actief: actief });
+    toast(actief ? 'Werknemer opnieuw geactiveerd' : 'Werknemer gearchiveerd'); await aRefresh(); } catch (e) { toast(errTxt(e), true); }
+}
 async function aDeblok(id) {
   try { await rpc('beheer_deblokkeren', { p_medewerker: id }); toast('Gedeblokkeerd'); await aRefresh(); } catch (e) { toast(errTxt(e), true); }
 }
@@ -670,7 +683,7 @@ async function aPrikOk(medId) {
   if (r.error) { $('#nerr').textContent = errTxt(r.error); return; }
   closeSheet(); toast('Pointage toegevoegd'); await aRefresh();
 }
-Object.assign(window, { aDeblok, aPinWijzig, aPinOk, aCorrectie, aCorrOk, aNieuwePrik, aPrikOk });
+Object.assign(window, { aArchiveer, aActief, aDeblok, aPinWijzig, aPinOk, aCorrectie, aCorrOk, aNieuwePrik, aPrikOk });
 
 /* ----- Nieuwe werknemer ----- */
 function aNieuwMed() {
